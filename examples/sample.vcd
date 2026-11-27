@@ -1,0 +1,47 @@
+$date
+    Today
+$end
+$version
+    Icarus Verilog
+$end
+$timescale 1ns $end
+
+$scope module tb $end
+$var wire 1 ! clk $end
+$var wire 1 " reset $end
+$var reg 4 # data $end
+$upscope $end
+
+$enddefinitions $end
+
+#0
+$dumpvars
+0!
+1"
+b0000 #
+$end
+
+#5
+1!
+#10
+0!
+#15
+1!
+b0001 #
+#20
+0!
+#25
+1!
+b0010 #
+#30
+0!
+#35
+1!
+b0011 #
+#40
+0!
+#45
+1!
+#50
+0!
+$end
