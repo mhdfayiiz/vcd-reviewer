@@ -1,8 +1,6 @@
 # VCD Reviewer 🔍
 
-<p align="center">
-  <img src="img/logo.png" alt="VCD Reviewer logo" width="180">
-</p>
+
 
 <p align="center">
   <strong>A fast, friendly command-line reviewer for VCD waveform files.</strong>
@@ -41,7 +39,7 @@ Summary: 3 signals, 13 value changes, 0 warning(s)
 - Count rising edges on clock-like signals and estimate their frequency.
 - Detect the clock automatically (a signal named `clk` or `clock`), or choose it with `-c`.
 - Warn about signals that only ever hold unknown (`X`) or high-impedance (`Z`) values.
-- Optionally flag glitches: pulses shorter than a threshold you choose (`-g`).
+- Optionally detect short-duration pulses using a configurable time threshold (`-g`).
 - Show the tool version with `-v`.
 - Print a summary line with the number of signals, total value changes, and warnings.
 - Clear error messages when required arguments are missing.
@@ -59,18 +57,33 @@ Summary: 3 signals, 13 value changes, 0 warning(s)
 ## Project Structure
 
 ```text
-vcd-reviewer.py          Entry point for the command-line tool
-vcdreviewer/
-├── __init__.py          Package version
-├── __main__.py          Lets you run: python -m vcdreviewer
-├── parser.py            Reading a VCD file into Python data
-├── checks.py            Toggles, clock edges, frequency, X/Z and glitch checks
-├── report.py            Finding the clock, formatting and printing the report
-└── cli.py               Argument parsing and application flow
-examples/
-└── sample.vcd           Small sample waveform for trying the tool
-tests/                   Test suite 
-.github/                
+vcd-reviewer/
+│
+├── .github/
+│   └── workflows/
+│       └── tests.yml
+│
+├── examples/
+│   └── sample.vcd
+│
+├── tests/
+│   └── test_cli.py
+│
+├── vcdreviewer/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── cli.py
+│   ├── parser.py
+│   ├── checks.py
+│   └── report.py
+│
+├── .gitignore
+├── LICENSE
+├── README.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── requirements-dev.txt
+└── vcd-reviewer.py            
 ```
 
 ## Prerequisites
@@ -85,8 +98,8 @@ tests/                   Test suite
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/<your-username>/vcd-reviewer.git
-   cd vcd-reviewer
+  git clone https://github.com/tkmfoss/vcd-reviewer.git
+  cd vcd-reviewer
    ```
 
 2. Create and activate a virtual environment:
@@ -201,7 +214,7 @@ Contributions of all sizes are welcome: bug reports, documentation improvements,
 2. **Clone your fork** and create a branch:
 
    ```bash
-   git clone https://github.com/<your-username>/vcd-reviewer.git
+   git clone https://github.com/tkmfoss/vcd-reviewer.git
    cd vcd-reviewer
    git checkout -b fix/short-description
    ```
@@ -301,8 +314,8 @@ Before creating a new issue, search the [Issues Tab](https://github.com/tkmfoss/
 
 ### 4. Scoring & Points
 
-| Difficulty |      Tag       |   Points   |                                 Description                                         |
-|------------|----------------|------------|-------------------------------------------------------------------------------------|
+| Difficulty |      Tag       |   Points   |                        Description                       |
+-------------|----------------|------------|----------------------------------------------------------|
 | 🟢 Easy    | `level:easy`   | **10 pts** | Localized CLI fixes, documentation guides, small output tweaks                      |
 | 🟡 Medium  | `level:medium` | **25 pts** | New analysis features, VCD edge cases, output formats such as JSON                  | 
 | 🔴 Hard    | `level:hard`   | **50 pts** | Parser performance on large files, multi-bit/vector handling, robust error recovery |
