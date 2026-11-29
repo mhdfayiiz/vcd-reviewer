@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point:  python vcd-reviewer.py -l examples/sim.vcd"""
+"""Entry point:  python vcd-reviewer.py -l examples/sample.vcd"""
 
 from vcdreviewer.cli import main
 

@@ -1,0 +1,319 @@
+# VCD Reviewer 🔍
+
+<p align="center">
+  <img src="img/logo.png" alt="VCD Reviewer logo" width="180">
+</p>
+
+<p align="center">
+  <strong>A fast, friendly command-line reviewer for VCD waveform files.</strong>
+</p>
+
+<p align="center">
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-blue.svg" alt="Python 3.10+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License"></a>
+</p>
+
+VCD Reviewer loads a Value Change Dump (`.vcd`) file produced by a Verilog/SystemVerilog simulator and prints a quick, readable summary of what happened in the simulation: which signals exist, how wide they are, how often they toggle, and whether anything looks suspicious. It is a small command-line tool for hardware design students, FPGA/ASIC developers, and anyone who wants a fast sanity check of a waveform without opening a full waveform viewer.
+
+The project is maintained for the **FOSSSoC-S1** contribution season (December phase), hosted by TKM FOSS.
+
+## Preview
+
+```text
+$ python3 vcd-reviewer.py --load examples/sample.vcd
+File: examples/sample.vcd   Duration: 50 time units
+
+Signal                Width  Toggles  Notes
+tb.clk                1      10       5 rising edges, 100 MHz
+tb.reset              1      0
+tb.data               4      3
+
+Summary: 3 signals, 13 value changes, 0 warning(s)
+```
+
+## Features
+
+- Load a VCD file with a single command.
+- Report the total simulation duration in time units.
+- List every signal with its full hierarchical name (e.g. `tb.clk`).
+- Show the bit width of each signal.
+- Count how many times each signal toggles.
+- Count rising edges on clock-like signals and estimate their frequency.
+- Detect the clock automatically (a signal named `clk` or `clock`), or choose it with `-c`.
+- Warn about signals that only ever hold unknown (`X`) or high-impedance (`Z`) values.
+- Optionally flag glitches: pulses shorter than a threshold you choose (`-g`).
+- Show the tool version with `-v`.
+- Print a summary line with the number of signals, total value changes, and warnings.
+- Clear error messages when required arguments are missing.
+- Simple command-line interface with built-in help.
+
+## Tech Stack
+
+|         Area           |   Technology   |
+|------------------------|----------------|
+| Language               | Python 3.10+   |
+| Command line           | argparse       |
+| Testing                | pytest         |
+| Continuous integration | GitHub Actions |
+
+## Project Structure
+
+```text
+vcd-reviewer.py          Entry point for the command-line tool
+vcdreviewer/
+├── __init__.py          Package version
+├── __main__.py          Lets you run: python -m vcdreviewer
+├── parser.py            Reading a VCD file into Python data
+├── checks.py            Toggles, clock edges, frequency, X/Z and glitch checks
+├── report.py            Finding the clock, formatting and printing the report
+└── cli.py               Argument parsing and application flow
+examples/
+└── sample.vcd           Small sample waveform for trying the tool
+tests/                   Test suite 
+.github/                
+```
+
+## Prerequisites
+
+- **Python 3.10 or newer**
+- **pip**
+- **Git** (to clone the repository)
+- A `.vcd` file to review (a sample is included in `examples/`)
+
+## Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/<your-username>/vcd-reviewer.git
+   cd vcd-reviewer
+   ```
+
+2. Create and activate a virtual environment:
+
+   ```bash
+   python3 -m venv .venv
+   ```
+
+   Linux and macOS:
+
+   ```bash
+   source .venv/bin/activate
+   ```
+
+   Windows PowerShell:
+
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
+
+3. The tool itself needs no extra packages. For development and for running the
+   test suite, install the development dependencies:
+
+   ```bash
+   pip install -r requirements-dev.txt
+   ```
+
+## Running the Application
+
+Review a VCD file:
+
+```bash
+python3 vcd-reviewer.py --load examples/sample.vcd
+```
+
+Show the built-in help:
+
+```bash
+python3 vcd-reviewer.py --help
+```
+
+The `-l` / `--load` argument is required. Running the tool without it prints:
+
+```text
+vcdreviewer: error: the following arguments are required: -l/--load
+```
+
+### Command-line options
+
+|      Option       |                  Description                         |
+|-------------------|------------------------------------------------------|
+| `-l`, `--load`    | Path to the VCD file to review (required)            |
+| `-c`, `--clock`   | Clock signal name (default: `clk` or `clock`)        |
+| `-g`, `--glitch`  | Flag pulses shorter than N time units (default: off) |
+| `-v`, `--version` | Show version information                             |
+| `-h`, `--help`    | Show the help text                                   |
+
+### Understanding the output
+
+```text
+File: examples/sample.vcd   Duration: 50 time units
+
+Signal                Width  Toggles  Notes
+tb.clk                1      10       5 rising edges, 100 MHz
+tb.reset              1      0
+tb.data               4      3
+
+Summary: 3 signals, 13 value changes, 0 warning(s)
+```
+
+|   Field   |                            Meaning                                          |
+|-----------|-----------------------------------------------------------------------------|
+| `File`    | The VCD file that was loaded                                                |
+| `Duration`| Length of the simulation, in the time units of the VCD file                 |
+| `Signal`  | Full hierarchical name of the signal                                        |
+| `Width`   | Number of bits in the signal                                                |
+| `Toggles` | Number of value changes recorded for the signal                             |
+| `Notes`   | Extra observations, such as rising edge count and estimated clock frequency |
+| `Summary` | Total signals, total value changes, and number of warnings raised           |
+
+In the sample above, `tb.clk` changes 10 times, giving 5 rising edges and an estimated clock of 100 MHz. `tb.reset` never changes during the run, and the 4-bit `tb.data` bus changes 3 times, for 13 value changes overall.
+
+## Development
+
+Run the whole test suite:
+
+```bash
+python3 -m pytest
+```
+
+Run a single test file or a single test:
+
+```bash
+python3 -m pytest tests/test_cli.py
+python3 -m pytest tests/test_cli.py::test_version_option_prints_a_version
+```
+
+The suite works on small VCD files stored in the repository, so no simulator is required.
+
+### Troubleshooting
+
+- **`error: the following arguments are required: -l/--load`**: you forgot to pass a file. Use `--load path/to/file.vcd`.
+- **File not found**: check the path is relative to the directory you are running the command from.
+- **No clock information in the report**: your clock is not named `clk` or `clock`. Pass its name with `-c`.
+- **Unexpected empty output**: make sure the file is a valid VCD generated by your simulator (it should contain `$var` and `$enddefinitions` sections).
+
+## Contributing
+
+Contributions of all sizes are welcome: bug reports, documentation improvements, tests, and new features.
+
+1. **Fork** the repository on GitHub.
+2. **Clone your fork** and create a branch:
+
+   ```bash
+   git clone https://github.com/<your-username>/vcd-reviewer.git
+   cd vcd-reviewer
+   git checkout -b fix/short-description
+   ```
+
+3. **Make your change.** Keep the pull request focused on a single issue, and add or update tests when the behaviour changes.
+4. **Commit** with a clear message:
+
+   ```bash
+   git add .
+   git commit -m "Add a test for the version option"
+   ```
+
+5. **Push** the branch and open a pull request against `main`. Link the issue it resolves in the pull request description.
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup and review workflow, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). If you are new to the project, look for issues labelled `good first issue`.
+
+## Development Standards
+
+- Follow the style of the existing code: 4 spaces, small functions, and clear names.
+- Add a test for every bug fix and for new behaviour.
+- Keep pull requests small and limited to one issue.
+- Update the README when a change affects users.
+- Do not commit local artifacts such as `.venv`, `__pycache__`, or generated report files.
+- AI tools are allowed. Mention it in your PR description, and make sure you can explain every line you submit.
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+## Acknowledgements
+
+- The FOSSSoC-S1 organisers and all contributors who help maintain VCD Reviewer.
+- The open-source hardware and EDA community whose tools produce the waveforms this project reads.
+
+---
+
+## 🚀 FOSSSoC Season 1 Contribution Guidelines
+
+This repository is an official project for **FOSSSoC Season 1 (December Phase)** hosted by **[TKM FOSS](https://github.com/tkmfoss)**.
+
+- 📋 **Active Issues:** Browse open challenges on the [Issues Tab](https://github.com/tkmfoss/vcd-reviewer/issues) (tagged `soc-s1`).
+
+---
+
+### 1. How to Claim an Issue
+1. Browse open issues tagged with `soc-s1`.
+2. Comment `/claim` on an unassigned issue.
+3. Our automated bot will immediately assign you if you meet the eligibility criteria.
+4. ⚠️ **1-Issue Rule:** You can only have **ONE active claimed issue at any time** across all FOSSSoC repositories. You must have your pull request merged or closed before claiming another.
+5. ⏳ **Tiered Inactivity Window:** You have **3 days (72 hours)** for Easy issues, and **5 days (120 hours)** for Medium and Hard issues to open a pull request. If no PR is opened within this window, the bot automatically unassigns the issue to keep opportunities open for others.
+
+---
+
+### 2. How to Raise a New Issue & Work on It
+Found an unlisted bug, an edge case in VCD parsing, or an idea for a new analysis feature? You are strongly encouraged to propose it!
+
+#### Step A: Check Existing Issues & PRs
+Before creating a new issue, search the [Issues Tab](https://github.com/tkmfoss/vcd-reviewer/issues) and [Pull Requests Tab](https://github.com/tkmfoss/vcd-reviewer/pulls) to make sure someone else hasn't already reported, claimed, or fixed it. Duplicate issues will be closed.
+
+#### Step B: Open an Issue with a Template
+1. Go to [New Issue](https://github.com/tkmfoss/vcd-reviewer/issues/new/choose).
+2. Choose either **Bug Report** or **Feature Request**.
+3. Fill out all template sections: the exact command you ran, the VCD file (attach it if possible), steps to reproduce, expected vs observed behavior, relevant files, and your proposed approach.
+
+#### Step C: Mentor Review & Difficulty Assignment
+- A project mentor (`@hrudulmmn` / `@mhdfayiiz`) will review your proposal to verify that it is constructive, non-trivial, and fits the tool.
+- If approved, the mentor will tag your issue with:
+  - `soc-s1` label (mandatory for automated leaderboard tracking).
+  - The appropriate difficulty tier: `level:easy` (10 pts), `level:medium` (25 pts), or `level:hard` (50 pts).
+- ⚠️ **IMPORTANT:** **Do not start coding or submit a PR until a mentor has reviewed and labeled the issue!** PRs linked to unapproved or unlabeled issues cannot be scored by the automated leaderboard.
+
+#### Step D: Claim and Begin Working
+- As soon as the mentor adds the labels, comment `/claim` on the issue to assign yourself.
+- The standard **1-Issue Rule** applies (you cannot claim if you already have an active assigned issue).
+- Your **tiered inactivity clock (3 days for Easy, 5 days for Medium/Hard)** begins once assigned.
+
+---
+
+### 3. How to Submit Your Solution
+1. Fork this repository to your personal GitHub account.
+2. Clone your fork locally and create a descriptive branch:
+   ```bash
+   git checkout -b fix/vcd-empty-file-handling
+   ```
+3. Set up your environment and run the test suite:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
+   pip install -r requirements-dev.txt
+   pytest -v
+   ```
+4. Commit your changes with clear commit messages and push to your fork.
+5. Open a Pull Request targeting `main` of `tkmfoss/vcd-reviewer`.
+6. 🔗 **CRITICAL:** Include `Fixes #<issue_number>` in your pull request description (e.g., `Fixes #1`). This automatically links the issue, closes it upon merge, and ensures the automated leaderboard tracks your score!
+
+---
+
+### 4. Scoring & Points
+
+| Difficulty |      Tag       |   Points   |                                 Description                                         |
+|------------|----------------|------------|-------------------------------------------------------------------------------------|
+| 🟢 Easy    | `level:easy`   | **10 pts** | Localized CLI fixes, documentation guides, small output tweaks                      |
+| 🟡 Medium  | `level:medium` | **25 pts** | New analysis features, VCD edge cases, output formats such as JSON                  | 
+| 🔴 Hard    | `level:hard`   | **50 pts** | Parser performance on large files, multi-bit/vector handling, robust error recovery |
+
+- 🌟 **Quality Bonus:** **+5 bonus points** for clean, well-documented code with thorough PR descriptions (awarded via `quality:excellent` label).
+- 🛑 **Repository Cap:** Maximum of **5 scored PRs** per repository.
+
+---
+
+### 5. 🎯 Starter Issues & Bug Hunting
+
+Starter beginner-friendly issues (`level:easy`) are available on the [Issues Tab](https://github.com/tkmfoss/vcd-reviewer/issues) to help you get started with your first pull request!
+
+Beyond the starter issues, contributors are encouraged to test edge cases: empty files, missing `$timescale`, nested scopes, vector signals with `x`/`z` values, very large dumps, and unusual identifier codes. If you spot a bug or have an idea for an enhancement, follow the steps above to open a **Bug Report** or **Feature Request**!
